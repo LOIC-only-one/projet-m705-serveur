@@ -71,7 +71,10 @@ Il redéploie quand :
   front publiée par le dépôt client. Un push sur l'un ou l'autre dépôt arrive donc en production
   au plus 2 minutes après la fin de la CI.
 
-`SITE_ADDRESS` vaut `:80` (HTTP sur l'IP du nœud edge). Avec un domaine dont le DNS pointe vers le
+`SITE_ADDRESS` vaut `videotheque.home.arpa` : domaine local, à résoudre vers le nœud edge dans le
+`/etc/hosts` des clients, certificat HTTPS signé par l'autorité interne de Caddy (récupérable avec
+`docker exec <conteneur caddy> cat /data/caddy/pki/authorities/local/root.crt` sur le nœud edge).
+Avec un domaine public dont le DNS pointe vers le
 nœud edge, y mettre le domaine : Caddy obtient alors le certificat HTTPS automatiquement.
 
 ## Déploiement manuel

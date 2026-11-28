@@ -6,4 +6,4 @@ compose_files:
 # (de ce dépôt ou du front) est déployée sans commit sur ce dépôt.
 force_image_pull: true
 environment:
-  SITE_ADDRESS: ":80" # lab sans domaine : HTTP sur l'IP du nœud edge. Mettre le domaine pour avoir HTTPS.
+  SITE_ADDRESS: "videotheque.home.arpa" # domaine local (RFC 8375) : Caddy signe le certificat avec sa propre autorité
