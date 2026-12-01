@@ -22,7 +22,7 @@ app.security_schemes = {"BearerAuth": {"type": "http", "scheme": "bearer", "bear
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 connect(host=app.config["MONGODB_URI"])
 jwt = JWTManager(app)
-ph = PasswordHasher()  # argon2id, comme dans api-auth
+ph = PasswordHasher()
 init_errors(app, jwt)
 #### Fin de la définition de l'application Flask
 
@@ -79,14 +79,13 @@ def health():
 
 
 @app.get("/api/users")
-@jwt_required()  # sous la route et avant la validation : l'authentification passe en premier
+@jwt_required()
 @app.output(UserListOut)
 @app.doc(security="BearerAuth")
 def lister_users():
     """Renvoie la liste des utilisateurs, avec id, username et email (admin uniquement)."""
     if not est_admin():
         abort(403, "Accès refusé.", extra_data={"code": "ACCES_REFUSE"})
-    # only() : MongoDB ne renvoie que ces champs (l'id est toujours inclus) ; tri par nom, ordre stable
     return {"users": list(Utilisateur.objects.only("username", "email").order_by("username"))}
 
 
@@ -112,10 +111,9 @@ def modifier_user(id, data):
         abort(400, "Aucun champ à modifier.", extra_data={"code": "CORPS_VIDE"})
 
     user = trouver_user(id)
-    # Un non-admin peut renvoyer son rôle actuel (Swagger envoie tous les champs), pas le changer.
     if "role" in data and data["role"] != user.role and not est_admin():
         abort(403, "Seul un admin peut modifier le rôle.", extra_data={"code": "ACCES_REFUSE"})
-    if "password" in data:  # le mot de passe en clair n'est jamais stocké : seul son hash l'est
+    if "password" in data:
         data["password_hash"] = ph.hash(data.pop("password"))
     if "email" in data:
         data["email"] = data["email"].lower()  # comme à l'inscription
@@ -125,7 +123,7 @@ def modifier_user(id, data):
         setattr(user, champ, valeur)
     try:
         user.save()
-    except NotUniqueError:  # index unique sur username et email
+    except NotUniqueError:
         abort(
             409,
             "Email ou nom d'utilisateur déjà utilisé.",

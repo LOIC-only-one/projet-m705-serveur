@@ -28,15 +28,14 @@ from schemas import LoginIn, RegisterIn, UserOut
 
 app = APIFlask(__name__, title="api-auth", docs_path="/api/auth/docs", spec_path="/api/auth/openapi.json")
 app.config.from_object("config")
-app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)  # vraie IP du client derrière Caddy (pour le rate limit)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)  # vraie IP du client derrière Caddy
 connect(host=app.config["MONGODB_URI"])
 jwt = JWTManager(app)
 limiter = Limiter(get_remote_address, app=app, storage_uri="memory://")
 init_errors(app, jwt)
 
-ph = PasswordHasher()  # argon2id
-# Hash factice : on vérifie un mot de passe même si l'email est inconnu, pour que la réponse prenne
-# le même temps dans les deux cas (sinon on pourrait deviner quels emails ont un compte).
+ph = PasswordHasher()
+# Hash factice : même temps de réponse que l'email existe ou non (OWASP, voir source.md)
 FAUX_HASH = ph.hash("compte-inexistant")
 
 
@@ -57,14 +56,14 @@ def health():
 
 
 @app.post("/api/auth/register")
-@app.input(RegisterIn, arg_name="data")  # corps validé par RegisterIn, sinon 400
-@app.output(UserOut, status_code=201)   # réponse filtrée par UserOut (pas de password_hash)
+@app.input(RegisterIn, arg_name="data")
+@app.output(UserOut, status_code=201)
 def register(data):
     user = Utilisateur(username=data["username"], email=data["email"].lower(),
                        password_hash=ph.hash(data["password"]), date_naissance=data["birthdate"])
     try:
         user.save()
-    except NotUniqueError:  # index unique sur username et email
+    except NotUniqueError:
         abort(409, "Email ou nom d'utilisateur déjà utilisé.", extra_data={"code": "COMPTE_EXISTANT"})
     return user
 
@@ -78,7 +77,7 @@ def login(data):
         ph.verify(user.password_hash if user else FAUX_HASH, data["password"])
     except (VerificationError, InvalidHashError):
         user = None
-    if user is None:  # même message que l'email soit inconnu ou le mot de passe faux
+    if user is None:
         abort(401, "Email ou mot de passe incorrect.", extra_data={"code": "IDENTIFIANTS_INVALIDES"})
     return creer_jetons(user)
 

@@ -16,7 +16,7 @@ def read_secret(name):
 # Connexion MongoDB : le compte "auth" est créé dans la base videotheque par db/init/0_auth.js
 MONGODB_URI = "mongodb://{user}:{password}@{host}:{port}/{db}".format(
     user=os.environ.get("DB_USER", "auth"),
-    password=quote_plus(read_secret("DB_PASSWORD").strip()),  # quote_plus : un mot de passe avec @ ou : casserait l'URI
+    password=quote_plus(read_secret("DB_PASSWORD").strip()),
     host=os.environ.get("DB_HOST", "db"),
     port=os.environ.get("DB_PORT", "27017"),
     db=os.environ.get("DB_NAME", "videotheque"),

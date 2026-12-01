@@ -15,7 +15,7 @@ class Genre(Document):
 
 class Film(Document):  # Document = une collection MongoDB (équivalent d'une table)
     meta = {"collection": "film"}
-    tmdb_id = IntField(required=True, unique=True)  # les identifiants TMDB sont des entiers
+    tmdb_id = IntField(required=True, unique=True)
     titre = StringField(required=True, max_length=255)
     synopsis = StringField()
     annee = IntField(required=True, min_value=1888)
@@ -26,12 +26,11 @@ class Film(Document):  # Document = une collection MongoDB (équivalent d'une ta
 
 class Exemplaire(Document):
     """Copie d'un film possédée par un utilisateur : son catalogue privé."""
-    # unique : un utilisateur déclare chaque film une seule fois (même en cas de double clic simultané)
     meta = {"collection": "exemplaire", "indexes": [{"fields": ["proprietaire_id", "film"], "unique": True}, "film"]}
     film = ReferenceField(Film, required=True)
     proprietaire_id = StringField(required=True)
     date_achat = DateField(default=date.today)
-    # Rempli pendant un emprunt : une mise à jour atomique de ce champ empêche deux emprunts simultanés.
+    # rempli pendant un emprunt
     emprunteur_id = StringField()
 
 

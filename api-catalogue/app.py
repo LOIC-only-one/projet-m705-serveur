@@ -110,7 +110,6 @@ def film_json(film):
 
 def film_pour_moi(film, moi):
     """film_json + ce qui concerne l'utilisateur connecté."""
-    # shortcut: 3 petites requêtes par film (60 pour une page de 20) ; passer à une agrégation si ça devient lent.
     resultat = film_json(film)
     resultat["disponibles"] = Exemplaire.objects(film=film, emprunteur_id=None, proprietaire_id__ne=moi).count()
     resultat["possede"] = Exemplaire.objects(film=film, proprietaire_id=moi).count() > 0
@@ -177,7 +176,7 @@ def lister_films(query):
         except requests.RequestException:
             refuser(502, "TMDB_INDISPONIBLE", "TMDB indisponible, catalogue vide.")
 
-    films = Film.objects(titre__icontains=query["q"])  # icontains échappe le texte : pas d'injection de regex
+    films = Film.objects(titre__icontains=query["q"])
     if query["genre"]:
         genre = Genre.objects(nom=query["genre"]).first()
         films = films.filter(genres=genre) if genre else films.none()
@@ -218,7 +217,7 @@ def ajouter_exemplaire(data):
         refuser(409, "FILM_DEJA_EMPRUNTE", "Vous empruntez ce film : rendez-le avant de le déclarer.")
     try:
         ex = Exemplaire(film=film, proprietaire_id=moi).save()
-    except NotUniqueError:  # index unique (proprietaire_id, film)
+    except NotUniqueError:
         refuser(409, "FILM_DEJA_POSSEDE", "Ce film est déjà dans votre vidéothèque.")
     return exemplaire_json(ex), 201
 
@@ -230,7 +229,6 @@ def supprimer_exemplaire(id):
     ex = trouver_exemplaire(id)
     if ex.proprietaire_id != get_jwt_identity() and get_jwt().get("role") != "admin":
         refuser(403, "ACCES_REFUSE", "Accès refusé.")
-    # emprunteur_id=None dans le filtre : rien n'est supprimé si l'exemplaire est prêté
     if not Exemplaire.objects(id=ex.id, emprunteur_id=None).delete():
         refuser(409, "EXEMPLAIRE_PRETE", "Exemplaire en cours de prêt.")
     return "", 204
@@ -266,8 +264,7 @@ def emprunter(data):
     if en_cours.count() >= MAX_EMPRUNTS:
         refuser(409, "LIMITE_EMPRUNTS", f"Maximum {MAX_EMPRUNTS} emprunts en cours.")
 
-    # modify() cherche un exemplaire libre ET le réserve en une seule opération MongoDB (atomique) :
-    # deux personnes qui empruntent en même temps ne peuvent pas obtenir le même exemplaire.
+    # modify() est atomique : un exemplaire ne peut pas être emprunté deux fois
     ex = Exemplaire.objects(film=film, emprunteur_id=None, proprietaire_id__ne=moi).modify(
         set__emprunteur_id=moi, new=True)
     if ex is None:

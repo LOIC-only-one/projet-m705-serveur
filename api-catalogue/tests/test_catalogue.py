@@ -72,7 +72,7 @@ def test_sans_jeton_401(client):
 def test_recherche(client, auth):
     assert disponibles(client, auth("alice")) == [0]
     assert client.get("/api/films?q=pas-un-titre-xyz", headers=auth("alice")).json["films"] == []
-    assert client.get("/api/films?q=.*", headers=auth("alice")).json["films"] == []  # pas d'injection regex
+    assert client.get("/api/films?q=.*", headers=auth("alice")).json["films"] == []
 
 
 def test_pret_complet(client, auth):
